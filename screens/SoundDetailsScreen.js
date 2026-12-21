@@ -1,25 +1,100 @@
-import React from 'react';
-import { View, Text, Button, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import colors from '../constants/colors';
 
-export default function SoundDetailsScreen({ navigation }) {
+export default function SoundDetailsScreen({ route, navigation }) {
+  const sound = route?.params?.sound;
+
+  const [playing, setPlaying] = useState(false);
+  const [favorite, setFavorite] = useState(Boolean(sound?.isFavorite));
+  const [volume, setVolume] = useState(60);
+
+  if (!sound) {
+    return (
+      <View style={styles.screen}>
+        <Pressable style={styles.back} onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={22} color={colors.TEXT} />
+        </Pressable>
+        <Text style={styles.title}>Звук не найден</Text>
+        <Text style={styles.description}>Вернитесь в каталог и выберите звук ещё раз.</Text>
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Ночной дождь</Text>
-      <Text style={styles.description}>Звук дождя для спокойного сна</Text>
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <Pressable style={styles.back} onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={22} color={colors.TEXT} />
+        </Pressable>
+        <Text style={styles.headerTitle}>Звук</Text>
+      </View>
 
-      <Button title="Назад" onPress={() => navigation.goBack()} />
+      <View style={styles.art}>
+        <View style={styles.moonGlow}>
+          <Ionicons name={sound.icon || 'musical-notes-outline'} size={64} color={colors.ACCENT} />
+        </View>
+      </View>
+
+      <Text style={styles.category}>{sound.category || 'ЗВУК ДЛЯ СНА'}</Text>
+      <Text style={styles.title}>{sound.title}</Text>
+      <Text style={styles.description}>
+        {sound.description || sound.subtitle || 'Звуковая атмосфера для спокойного отдыха и сна.'}
+      </Text>
+
+      <View style={styles.volumeHeading}>
+        <Text style={styles.volumeLabel}>Громкость</Text>
+        <Text style={styles.volumeValue}>{volume}%</Text>
+      </View>
+      <View style={styles.volumeTrack}>
+        <View style={[styles.volumeFill, { width: `${volume}%` }]} />
+      </View>
+      <View style={styles.volumeControls}>
+        <Pressable onPress={() => setVolume((v) => Math.max(0, v - 10))}>
+          <Ionicons name="volume-low" size={20} color={colors.TEXT_MUTED} />
+        </Pressable>
+        <Pressable onPress={() => setVolume((v) => Math.min(100, v + 10))}>
+          <Ionicons name="volume-high" size={20} color={colors.TEXT_MUTED} />
+        </Pressable>
+      </View>
+
+      <Pressable style={styles.play} onPress={() => setPlaying((v) => !v)}>
+        <Ionicons name={playing ? 'pause' : 'play'} size={27} color={colors.WHITE} />
+      </Pressable>
+
+      <View style={styles.bottomActions}>
+        <Pressable style={styles.action} onPress={() => setFavorite((v) => !v)}>
+          <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={23} color={favorite ? colors.ACCENT : colors.TEXT_MUTED} />
+          <Text style={styles.actionText}>{favorite ? 'В избранном' : 'Избранное'}</Text>
+        </Pressable>
+        <Pressable style={styles.action} onPress={() => navigation.navigate('Timer')}>
+          <Ionicons name="timer-outline" size={23} color={colors.TEXT_MUTED} />
+          <Text style={styles.actionText}>Таймер</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F3F5F2',
-    padding: 20,
-  },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 15 },
-  description: { fontSize: 16, marginBottom: 20 },
+  screen: { flex: 1, backgroundColor: colors.BACKGROUND, paddingHorizontal: 16, paddingTop: 10 },
+  header: { height: 48, flexDirection: 'row', alignItems: 'center' },
+  back: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.SURFACE, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { color: colors.TEXT, fontSize: 18, fontWeight: '700', marginLeft: 12 },
+  art: { height: 192, borderRadius: 20, backgroundColor: colors.SURFACE, marginTop: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  moonGlow: { width: 150, height: 150, borderRadius: 75, backgroundColor: '#164E63', alignItems: 'center', justifyContent: 'center' },
+  category: { color: colors.ACCENT, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginTop: 22 },
+  title: { color: colors.TEXT, fontSize: 28, fontWeight: '800', marginTop: 8 },
+  description: { color: colors.TEXT_MUTED, fontSize: 14, lineHeight: 21, marginTop: 8 },
+  volumeHeading: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 38 },
+  volumeLabel: { color: colors.TEXT, fontSize: 13, fontWeight: '600' },
+  volumeValue: { color: colors.TEXT_MUTED, fontSize: 13 },
+  volumeTrack: { height: 5, backgroundColor: colors.SURFACE_2, borderRadius: 5, marginTop: 12, overflow: 'hidden' },
+  volumeFill: { height: 5, backgroundColor: colors.ACCENT, borderRadius: 5 },
+  volumeControls: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
+  play: { width: 66, height: 66, borderRadius: 33, backgroundColor: colors.PRIMARY, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginTop: 24 },
+  bottomActions: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 28 },
+  action: { alignItems: 'center', gap: 7, minWidth: 80 },
+  actionText: { color: colors.TEXT_MUTED, fontSize: 11 },
 });
