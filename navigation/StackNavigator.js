@@ -38,7 +38,7 @@ export default function StackNavigator() {
         component={SoundDetailsScreen}
         options={({ navigation }) => ({
           headerShown: true,
-          title: 'Звуки для сна',
+          title: 'Звук',
           headerStyle: {
             backgroundColor: colors.BACKGROUND,
           },

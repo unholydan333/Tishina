@@ -18,7 +18,7 @@ export default function FavoritesScreen({ navigation }) {
       <ScrollView contentContainerStyle={{ gap: 10, paddingTop: 20 }}>
         {favorites.map((sound) => (
           <View key={sound.id} style={styles.card}>
-            <Pressable style={{ flex: 1 }} onPress={() => navigation.navigate('SoundDetails', { sound })}>
+            <Pressable style={{ flex: 1 }} onPress={() => navigation.navigate('SoundDetails', { soundId: sound.id, sound })}>
               <Text style={styles.cardTitle}>{sound.title}</Text>
               <Text style={styles.muted}>{sound.category} · {sound.durationMinutes} мин</Text>
             </Pressable>

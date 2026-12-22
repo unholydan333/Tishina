@@ -1,40 +1,50 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TextInput, Pressable, ScrollView, StyleSheet,
+  ActivityIndicator, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import colors from '../constants/colors';
-
-const SOUNDS = [
-  { id: 'rain', title: 'Ночной дождь', description: 'Звук дождя для спокойного сна', subtitle: '45 мин · Природа', category: 'Дождь', icon: 'rainy-outline' },
-  { id: 'white', title: 'Белый шум', description: 'Ровный мягкий шум для отдыха', subtitle: 'Без ограничений · Шум', category: 'Белый шум', icon: 'radio-outline' },
-  { id: 'forest', title: 'Тихий лес', description: 'Спокойные звуки леса и шелест листвы', subtitle: '60 мин · Природа', category: 'Лес', icon: 'leaf-outline' },
-  { id: 'sea', title: 'Морские волны', description: 'Мягкий шум волн на морском берегу', subtitle: '45 мин · Вода', category: 'Море', icon: 'water-outline' },
-  { id: 'space', title: 'Космический сон', description: 'Невесомая атмосферная звуковая сцена', subtitle: '30 мин · Атмосфера', category: 'Космос', icon: 'planet-outline' },
-  { id: 'piano', title: 'Тихое пианино', description: 'Нежная мелодия для расслабления', subtitle: '30 мин · Музыка', category: 'Музыка', icon: 'musical-notes-outline' },
-];
-
-const CATEGORIES = ['Все', 'Дождь', 'Белый шум', 'Лес', 'Море', 'Космос', 'Музыка'];
+import { useSoundStore } from '../store/useSoundStore';
 
 export default function SoundsScreen({ navigation }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Все');
 
-  const filteredSounds = useMemo(() => SOUNDS.filter((sound) => {
+  const sounds = useSoundStore((state) => state.sounds);
+  const isLoading = useSoundStore((state) => state.isLoading);
+  const error = useSoundStore((state) => state.error);
+  const loadSounds = useSoundStore((state) => state.loadSounds);
+  const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    loadSounds();
+  }, [loadSounds]);
+
+  const categories = useMemo(
+    () => ['Все', ...new Set(sounds.map((sound) => sound.category))],
+    [sounds]
+  );
+
+  const filteredSounds = useMemo(() => sounds.filter((sound) => {
     const matchesQuery = `${sound.title} ${sound.description}`.toLowerCase().includes(query.toLowerCase());
     const matchesCategory = category === 'Все' || sound.category === category;
     return matchesQuery && matchesCategory;
-  }), [query, category]);
+  }), [sounds, query, category]);
 
   const openSound = (sound) => {
-    // Передаём выбранную карточку целиком, чтобы экран деталей не подменял её «Ночным дождём».
-    navigation.navigate('SoundDetails', { sound });
+    // id нужен для запроса к API, sound — чтобы сразу показать данные.
+    navigation.navigate('SoundDetails', { soundId: sound.id, sound });
   };
 
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+      refreshControl={
+        <RefreshControl refreshing={isLoading} onRefresh={loadSounds} tintColor={colors.ACCENT} />
+      }
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
@@ -43,14 +53,6 @@ export default function SoundsScreen({ navigation }) {
           <Text style={styles.title}>Звуки</Text>
           <Text style={styles.subtitle}>Подберите атмосферу для отдыха</Text>
         </View>
-        <Pressable
-          style={styles.roundButton}
-          onPress={() => navigation.navigate('CreateScene')}
-          accessibilityRole="button"
-          accessibilityLabel="Создать сцену"
-        >
-          <Ionicons name="add" size={24} color={colors.ACCENT} />
-        </Pressable>
       </View>
 
       <View style={styles.searchRow}>
@@ -69,14 +71,6 @@ export default function SoundsScreen({ navigation }) {
             </Pressable>
           )}
         </View>
-        <Pressable
-          style={styles.filterButton}
-          onPress={() => navigation.navigate('SoundFilters')}
-          accessibilityRole="button"
-          accessibilityLabel="Фильтры"
-        >
-          <Ionicons name="options-outline" size={22} color={colors.TEXT} />
-        </Pressable>
       </View>
 
       <ScrollView
@@ -85,7 +79,7 @@ export default function SoundsScreen({ navigation }) {
         style={styles.categoryScroll}
         contentContainerStyle={styles.chips}
       >
-        {CATEGORIES.map((item) => (
+        {categories.map((item) => (
           <Pressable
             key={item}
             onPress={() => setCategory(item)}
@@ -103,6 +97,13 @@ export default function SoundsScreen({ navigation }) {
         <Text style={styles.count}>{filteredSounds.length}</Text>
       </View>
 
+      {isLoading && <ActivityIndicator color={colors.ACCENT} style={styles.status} />}
+      {!!error && (
+        <Pressable onPress={loadSounds} style={styles.status}>
+          <Text style={styles.empty}>{error}. Показаны сохранённые звуки. Нажмите, чтобы повторить.</Text>
+        </Pressable>
+      )}
+
       <View style={styles.list}>
         {filteredSounds.map((sound) => (
           <Pressable
@@ -115,7 +116,7 @@ export default function SoundsScreen({ navigation }) {
             </View>
             <View style={styles.soundInfo}>
               <Text style={styles.soundTitle}>{sound.title}</Text>
-              <Text style={styles.soundSubtitle}>{sound.subtitle}</Text>
+              <Text style={styles.soundSubtitle}>{sound.durationMinutes} мин · {sound.categoryGroup}</Text>
             </View>
             <View style={styles.openIcon}>
               <Ionicons name="chevron-forward" size={19} color={colors.TEXT_MUTED} />
@@ -151,6 +152,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginTop: 20, marginBottom: 12, gap: 9 },
   sectionTitle: { color: colors.TEXT, fontSize: 18, fontWeight: '700' },
   count: { color: colors.TEXT_MUTED, fontSize: 12 },
+  status: { marginHorizontal: 16, marginBottom: 12 },
   list: { paddingHorizontal: 16, gap: 12 },
   soundCard: { minHeight: 88, borderRadius: 16, backgroundColor: colors.SURFACE, borderWidth: 1, borderColor: colors.BORDER, padding: 12, flexDirection: 'row', alignItems: 'center' },
   cardPressed: { opacity: 0.78 },

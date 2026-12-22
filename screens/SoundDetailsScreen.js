@@ -1,13 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../constants/colors';
+import { useSoundStore } from '../store/useSoundStore';
 
 export default function SoundDetailsScreen({ route, navigation }) {
-  const sound = route?.params?.sound;
+  const soundId = route?.params?.soundId ?? route?.params?.sound?.id;
+  const storedSound = useSoundStore((state) => state.sounds.find((item) => item.id === soundId));
+  const loadSoundById = useSoundStore((state) => state.loadSoundById);
+  const favorite = useSoundStore((state) => state.favoriteIds.includes(soundId));
+  const toggleFavorite = useSoundStore((state) => state.toggleFavorite);
+  const sound = storedSound || route?.params?.sound;
+
+  useEffect(() => {
+    // Свежие данные с сервера; при ошибке остаётся сохранённая копия.
+    if (soundId) loadSoundById(soundId).catch(() => {});
+  }, [soundId, loadSoundById]);
 
   const [playing, setPlaying] = useState(false);
-  const [favorite, setFavorite] = useState(Boolean(sound?.isFavorite));
   const [volume, setVolume] = useState(60);
 
   if (!sound) {
@@ -24,13 +34,6 @@ export default function SoundDetailsScreen({ route, navigation }) {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable style={styles.back} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={22} color={colors.TEXT} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Звук</Text>
-      </View>
-
       <View style={styles.art}>
         <View style={styles.moonGlow}>
           <Ionicons name={sound.icon || 'musical-notes-outline'} size={64} color={colors.ACCENT} />
@@ -64,11 +67,16 @@ export default function SoundDetailsScreen({ route, navigation }) {
       </Pressable>
 
       <View style={styles.bottomActions}>
-        <Pressable style={styles.action} onPress={() => setFavorite((v) => !v)}>
+        <Pressable style={styles.action} onPress={() => toggleFavorite(soundId)}>
           <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={23} color={favorite ? colors.ACCENT : colors.TEXT_MUTED} />
           <Text style={styles.actionText}>{favorite ? 'В избранном' : 'Избранное'}</Text>
         </Pressable>
-        <Pressable style={styles.action} onPress={() => navigation.navigate('Timer')}>
+        <Pressable style={styles.action} onPress={() =>
+          navigation.popTo('Main', {
+            screen: 'Timer',
+            params: { title: sound.title, durationMinutes: sound.durationMinutes },
+          })
+        }>
           <Ionicons name="timer-outline" size={23} color={colors.TEXT_MUTED} />
           <Text style={styles.actionText}>Таймер</Text>
         </Pressable>
