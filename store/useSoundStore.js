@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import mockSounds from '../data/mockSounds';
+import { supabase, run } from '../lib/supabase';
 import { soundApi } from '../services/soundApi';
 
 export const useSoundStore = create(
@@ -203,23 +204,30 @@ export const useSoundStore = create(
         }));
       },
 
-      toggleFavorite: (id) => {
-        set((state) => {
-          const exists = state.favoriteIds.includes(id);
+      loadFavorites: async () => {
+        try {
+          const rows = await run(supabase.from('favorites').select('sound_id'));
+          set({ favoriteIds: rows.map((row) => row.sound_id) });
+        } catch (error) {
+          set({ error: error.message });
+        }
+      },
 
-          const favoriteIds = exists
-            ? state.favoriteIds.filter((item) => item !== id)
-            : [...state.favoriteIds, id];
+      toggleFavorite: async (id) => {
+        const before = get().favoriteIds;
+        const exists = before.includes(id);
+        // Сразу меняем интерфейс, при ошибке сервера откатываем
+        set({ favoriteIds: exists ? before.filter((item) => item !== id) : [...before, id] });
 
-          return {
-            favoriteIds,
-            sounds: state.sounds.map((sound) =>
-              sound.id === id
-                ? { ...sound, isFavorite: !exists }
-                : sound
-            ),
-          };
-        });
+        try {
+          await run(
+            exists
+              ? supabase.from('favorites').delete().eq('sound_id', id)
+              : supabase.from('favorites').insert({ sound_id: id })
+          );
+        } catch (error) {
+          set({ favoriteIds: before, error: error.message });
+        }
       },
 
       setSelectedSound: (id) =>

@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import SoundsScreen from '../screens/SoundsScreen';
 import TimerScreen from '../screens/TimerScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
+import ScenesScreen from '../screens/ScenesScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 
 import colors from '../constants/colors';
@@ -39,6 +40,7 @@ export default function MainTabNavigator() {
             Sounds: focused ? 'musical-notes' : 'musical-notes-outline',
             Timer: focused ? 'timer' : 'timer-outline',
             Favorites: focused ? 'heart' : 'heart-outline',
+            Scenes: focused ? 'albums' : 'albums-outline',
             Profile: focused ? 'person' : 'person-outline',
           };
 
@@ -68,6 +70,12 @@ export default function MainTabNavigator() {
         name="Favorites"
         component={FavoritesScreen}
         options={{ title: 'Избранное' }}
+      />
+
+      <Tab.Screen
+        name="Scenes"
+        component={ScenesScreen}
+        options={{ title: 'Сцены' }}
       />
 
       <Tab.Screen

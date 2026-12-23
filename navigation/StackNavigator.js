@@ -12,7 +12,7 @@ import colors from '../constants/colors';
 
 const Stack = createNativeStackNavigator();
 
-export default function StackNavigator() {
+export default function StackNavigator({ signedIn }) {
   return (
     <Stack.Navigator
       screenOptions={{
@@ -23,11 +23,10 @@ export default function StackNavigator() {
         },
       }}
     >
-      <Stack.Screen
-        name="Login"
-        component={LoginScreen}
-      />
-
+      {!signedIn ? (
+        <Stack.Screen name="Login" component={LoginScreen} />
+      ) : (
+        <>
       <Stack.Screen
         name="Main"
         component={MainTabNavigator}
@@ -60,6 +59,8 @@ export default function StackNavigator() {
           ),
         })}
       />
+        </>
+      )}
     </Stack.Navigator>
   );
 }

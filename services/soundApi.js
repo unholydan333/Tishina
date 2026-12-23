@@ -1,37 +1,13 @@
+import { supabase, run } from '../lib/supabase';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
-
-async function request(endpoint = '') {
-  if (!API_URL) {
-    throw new Error(
-      'Не указан адрес API. Проверь файл .env'
-    );
-  }
-
-  const response = await fetch(
-    `${API_URL}/api/sounds${endpoint}`,
-    {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-      },
-    }
-  );
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(
-      result.message || 'Ошибка при запросе к API'
-    );
-  }
-
-  return result.data;
-}
+const toSound = ({ extra, category_group, duration_minutes, ...row }) => ({
+  ...extra,
+  ...row,
+  categoryGroup: category_group,
+  durationMinutes: duration_minutes,
+});
 
 export const soundApi = {
-  getAll: () => request(),
-
-  getById: (id) =>
-    request(`?id=${encodeURIComponent(id)}`),
+  getAll: async () => (await run(supabase.from('sounds').select('*').order('id'))).map(toSound),
+  getById: async (id) => toSound(await run(supabase.from('sounds').select('*').eq('id', id).single())),
 };
