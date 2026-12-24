@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import mockSounds from '../data/mockSounds';
-import { supabase, run } from '../lib/supabase';
+import { table, Query } from '../lib/appwrite';
 import { soundApi } from '../services/soundApi';
 
 export const useSoundStore = create(
@@ -206,7 +206,7 @@ export const useSoundStore = create(
 
       loadFavorites: async () => {
         try {
-          const rows = await run(supabase.from('favorites').select('sound_id'));
+          const rows = await table('favorites').list();
           set({ favoriteIds: rows.map((row) => row.sound_id) });
         } catch (error) {
           set({ error: error.message });
@@ -220,11 +220,12 @@ export const useSoundStore = create(
         set({ favoriteIds: exists ? before.filter((item) => item !== id) : [...before, id] });
 
         try {
-          await run(
-            exists
-              ? supabase.from('favorites').delete().eq('sound_id', id)
-              : supabase.from('favorites').insert({ sound_id: id })
-          );
+          if (exists) {
+            const rows = await table('favorites').list([Query.equal('sound_id', id)]);
+            await Promise.all(rows.map((row) => table('favorites').remove(row.id)));
+          } else {
+            await table('favorites').create({ sound_id: id });
+          }
         } catch (error) {
           set({ favoriteIds: before, error: error.message });
         }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/ui/AppButton';
+import { usePlayerStore } from '../store/usePlayerStore';
 import colors from '../constants/colors';
 
 export default function TimerScreen({ route }) {
@@ -19,7 +20,10 @@ export default function TimerScreen({ route }) {
     const id = setInterval(() => {
       const rest = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       setLeft(rest);
-      if (!rest) setEndAt(null);
+      if (!rest) {
+        setEndAt(null);
+        usePlayerStore.getState().stop(); // таймер сна выключает звук
+      }
     }, 500);
     return () => clearInterval(id);
   }, [endAt]);

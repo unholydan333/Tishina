@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { supabase } from './lib/supabase';
+import React, { useEffect } from 'react';
+import { useAuthStore } from './store/useAuthStore';
 import { useSoundStore } from './store/useSoundStore';
+import { usePlayerStore } from './store/usePlayerStore';
 import { useSceneStore } from './store/useSceneStore';
 import {
   NavigationContainer,
@@ -26,14 +27,11 @@ const MyTheme = {
 };
 
 export default function App() {
-  // undefined — сессия ещё проверяется
-  const [userId, setUserId] = useState(undefined);
+  const user = useAuthStore((state) => state.user);
+  const userId = user === undefined ? undefined : user?.$id ?? null;
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserId(session?.user.id ?? null);
-    });
-    return () => data.subscription.unsubscribe();
+    useAuthStore.getState().check();
   }, []);
 
   useEffect(() => {
@@ -41,6 +39,7 @@ export default function App() {
     if (userId === null) {
       useSoundStore.setState({ favoriteIds: [] });
       useSceneStore.getState().reset();
+      usePlayerStore.getState().stop();
     }
   }, [userId]);
 

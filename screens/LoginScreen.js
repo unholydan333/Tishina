@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/ui/AppButton';
 import AppInput from '../components/ui/AppInput';
 import colors from '../constants/colors';
-import { supabase } from '../lib/supabase';
+import { useAuthStore } from '../store/useAuthStore';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -13,19 +13,18 @@ export default function LoginScreen() {
   const [message, setMessage] = useState('');
 
   const submit = async () => {
-    if (!email.includes('@') || password.length < 6) {
-      setMessage('Введите email и пароль не короче 6 символов');
+    if (!email.includes('@') || password.length < 8) {
+      setMessage('Введите email и пароль не короче 8 символов');
       return;
     }
     setBusy(true);
     setMessage('');
-    const credentials = { email: email.trim(), password };
-    const { data, error } = isNew
-      ? await supabase.auth.signUp(credentials)
-      : await supabase.auth.signInWithPassword(credentials);
-    setBusy(false);
-    if (error) setMessage(error.message);
-    else if (!data.session) setMessage('Подтвердите email по ссылке из письма');
+    try {
+      await useAuthStore.getState().signIn(email.trim(), password, isNew);
+    } catch (e) {
+      setMessage(e.message);
+      setBusy(false);
+    }
   };
 
   return (

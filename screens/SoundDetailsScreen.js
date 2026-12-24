@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { usePlayerStore } from '../store/usePlayerStore';
 import colors from '../constants/colors';
 import { useSoundStore } from '../store/useSoundStore';
 
@@ -17,8 +18,8 @@ export default function SoundDetailsScreen({ route, navigation }) {
     if (soundId) loadSoundById(soundId).catch(() => {});
   }, [soundId, loadSoundById]);
 
-  const [playing, setPlaying] = useState(false);
-  const [volume, setVolume] = useState(60);
+  const { playingId, volume, play, stop, setVolume } = usePlayerStore();
+  const playing = playingId === soundId;
 
   if (!sound) {
     return (
@@ -54,15 +55,15 @@ export default function SoundDetailsScreen({ route, navigation }) {
         <View style={[styles.volumeFill, { width: `${volume}%` }]} />
       </View>
       <View style={styles.volumeControls}>
-        <Pressable onPress={() => setVolume((v) => Math.max(0, v - 10))}>
+        <Pressable onPress={() => setVolume(volume - 10)}>
           <Ionicons name="volume-low" size={20} color={colors.TEXT_MUTED} />
         </Pressable>
-        <Pressable onPress={() => setVolume((v) => Math.min(100, v + 10))}>
+        <Pressable onPress={() => setVolume(volume + 10)}>
           <Ionicons name="volume-high" size={20} color={colors.TEXT_MUTED} />
         </Pressable>
       </View>
 
-      <Pressable style={styles.play} onPress={() => setPlaying((v) => !v)}>
+      <Pressable style={styles.play} onPress={() => (playing ? stop() : play(sound))}>
         <Ionicons name={playing ? 'pause' : 'play'} size={27} color={colors.WHITE} />
       </Pressable>
 

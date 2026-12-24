@@ -1,24 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/ui/AppButton';
 import colors from '../constants/colors';
-import { supabase } from '../lib/supabase';
+import { useAuthStore } from '../store/useAuthStore';
 import { useSoundStore } from '../store/useSoundStore';
 
 export default function ProfileScreen() {
-  const [email, setEmail] = useState('');
+  const email = useAuthStore((state) => state.user?.email);
   const favorites = useSoundStore((state) => state.favoriteIds.length);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? ''));
-  }, []);
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Профиль</Text>
       <Text style={styles.text}>{email}</Text>
       <Text style={styles.text}>В избранном: {favorites}</Text>
-      <AppButton title="Выйти" variant="danger" onPress={() => supabase.auth.signOut()} />
+      <AppButton title="Выйти" variant="danger" onPress={() => useAuthStore.getState().signOut()} />
     </View>
   );
 }
